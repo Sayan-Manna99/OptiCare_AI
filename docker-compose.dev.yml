@@ -1,0 +1,25 @@
+# Isolated local MongoDB for EyeDoc development and Phase 2/3 verification.
+# Does NOT modify or overwrite web-app/.env.local (your MongoDB Atlas URI stays intact).
+#
+# Usage (PowerShell):
+#   1. Start Docker Desktop and wait until it reports "Engine running".
+#   2. docker compose -f docker-compose.dev.yml up -d
+#   3. Use mongodb://127.0.0.1:27017/eyedoc_dev for isolated dev/test verification.
+#
+# Stop (keeping data):
+#   docker compose -f docker-compose.dev.yml down
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: eyedoc-mongo-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - eyedoc_mongo_dev_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: eyedoc_dev
+
+volumes:
+  eyedoc_mongo_dev_data:

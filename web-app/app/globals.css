@@ -187,3 +187,26 @@
     @apply h-12 px-3 py-3 text-white text-base placeholder:text-gray-500 border-gray-600 bg-gray-800 rounded-lg focus:!border-yellow-500 focus:ring-0;
   }
 }
+
+/* EyeDoc Auth Palette (#123C3A Deep Teal, #246B62 Ocean Teal, #F3EEE3 Warm Ivory, #C47C55 Copper) */
+.eyedoc-auth-shell .form-label {
+  color: #123C3A !important;
+  font-weight: 600;
+}
+.eyedoc-auth-shell .form-input {
+  background-color: #ffffff !important;
+  border: 1.5px solid #d5cfc2 !important;
+  color: #123C3A !important;
+}
+.eyedoc-auth-shell .form-input::placeholder {
+  color: #7d8b89 !important;
+}
+.eyedoc-auth-shell .form-input:focus {
+  border-color: #246B62 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(36, 107, 98, 0.16) !important;
+}
+.eyedoc-auth-shell[data-role="doctor"] .form-input:focus {
+  border-color: #C47C55 !important;
+  box-shadow: 0 0 0 3px rgba(196, 124, 85, 0.2) !important;
+}
