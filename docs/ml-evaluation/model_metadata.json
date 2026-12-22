@@ -1,0 +1,59 @@
+{
+  "model_file": "ml-service/model/trained_eye_disease_model.h5",
+  "file_size_bytes": 66765360,
+  "file_size_mb": 63.67,
+  "tensorflow_version": "2.10.0",
+  "architecture_name": "sequential_2",
+  "expected_input_shape": [
+    null,
+    160,
+    160,
+    3
+  ],
+  "expected_output_shape": [
+    null,
+    4
+  ],
+  "classes": [
+    "CNV",
+    "DME",
+    "DRUSEN",
+    "NORMAL"
+  ],
+  "preprocessing": "RGB conversion -> resize 160x160 -> img_to_array -> mobilenet_v3.preprocess_input (retains [0,255]; internal Rescaling layer maps to [-1,1])",
+  "confidence_threshold": 0.65,
+  "total_params": 5511436,
+  "trainable_params": 5487036,
+  "non_trainable_params": 24400,
+  "top_level_layers": [
+    {
+      "name": "MobilenetV3large",
+      "class_name": "Functional",
+      "input_shape": "(None, 160, 160, 3)",
+      "output_shape": "(None, 1000)",
+      "params": 5507432,
+      "sublayer_count": 273
+    },
+    {
+      "name": "dense_2",
+      "class_name": "Dense",
+      "input_shape": "(None, 1000)",
+      "output_shape": "(None, 4)",
+      "params": 4004
+    }
+  ],
+  "cold_load_seconds_cpu": 5.101,
+  "mean_warm_inference_ms_cpu_10_runs": 86.05,
+  "min_warm_inference_ms_cpu": 76.08,
+  "max_warm_inference_ms_cpu": 91.77,
+  "evaluation_status": "UNAVAILABLE - No independent labeled held-out OCT test dataset exists in the repository.",
+  "metrics": {
+    "test_accuracy": null,
+    "precision_macro": null,
+    "recall_macro": null,
+    "f1_macro": null,
+    "confusion_matrix": null,
+    "evaluated_image_count": 0
+  },
+  "how_to_evaluate": "cd ml-service; python evaluate_model.py --test-dir \"C:\\path\\to\\OCT2017\\test\" --out-dir \"..\\docs\\ml-evaluation\""
+}

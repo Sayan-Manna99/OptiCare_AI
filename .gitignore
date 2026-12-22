@@ -18,5 +18,47 @@ ml-service/temp/
 # OS
 .DS_Store
 Thumbs.db
+# Additional security protection
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+serviceAccountKey.json
+secrets.json
 
-.vscode
+# Dependencies and generated files
+node_modules/
+.next/
+dist/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.log
+.vercel/
+*.tsbuildinfo
+
+# Generated documentation archives and screenshots
+/EyeDoc_Academic_Documentation.zip
+/EyeDoc_Complete_Screenshots.zip
+/EyeDoc_Complete_Screenshots/
+
+# Local database files
+*.sqlite
+*.sqlite3
+*.db
+
+# Internal reports pending security review
+/EyeDoc_Phase_2_Report.md
+/EyeDoc_Video_Consultation_Test_Report.md
+/docs/DEMO_GUIDE.md
+
+# Internal documentation pending privacy review
+/docs/screenshots/
+/EyeDoc_*_Report.md
+/EyeDoc_Final_Demonstration_Guide.md
+/docs/sample_report_synthetic.pdf
