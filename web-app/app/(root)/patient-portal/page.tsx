@@ -1,252 +1,272 @@
-"use client";
-
-import React from "react";
-import { useRouter } from "next/navigation";
-import { 
-  ShieldCheck, Download, Plus, Clock, FileText, 
-  Activity, ArrowUpRight, CheckCircle2, UserCircle,
-  Bell, Stethoscope, HeartPulse, Brain, Info
+import Link from "next/link";
+import {
+  ShieldCheck,
+  ScanLine,
+  FileText,
+  Brain,
+  CalendarClock,
+  MessageSquare,
+  Bell,
+  Stethoscope,
+  ArrowUpRight,
+  History,
+  Download,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { requireRole } from "@/lib/auth/session";
+import { getPatientDashboardData } from "@/lib/actions/dashboard.actions";
 
-export default function PatientPortalPage() {
-  const router = useRouter();
+export const dynamic = "force-dynamic";
+
+export default async function PatientPortalPage() {
+  const session = await requireRole(["patient"]);
+  const result = await getPatientDashboardData();
+  const data = result.success ? result.data : null;
+  const counts = data?.counts || {
+    authorizedDoctors: 0,
+    scans: 0,
+    reviewedScans: 0,
+    reports: 0,
+    appointments: 0,
+    unreadMessages: 0,
+    unreadNotifications: 0,
+  };
+
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 pb-20">
-      {/* 0. PREMIUM NAVIGATION BAR */}
-      <nav className="flex items-center justify-between p-6 rounded-[32px] bg-white/[0.02] border border-white/10 backdrop-blur-xl mb-6">
-         <div className="flex items-center gap-4">
-            <div className="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/20">
-               <Brain className="h-5 w-5" />
-            </div>
-            <div>
-               <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">OptiCare</p>
-               <p className="text-xs font-bold text-white">Patient Hub</p>
-            </div>
-         </div>
-
-         <div className="flex items-center gap-6">
-            <div className="relative group cursor-pointer">
-               <div className="absolute -top-1 -right-1 h-3 w-3 bg-red-500 rounded-full border-2 border-gray-900 z-10" />
-               <Bell className="h-5 w-5 text-gray-400 group-hover:text-white transition-colors" />
-            </div>
-            <div className="h-8 w-px bg-white/10 mx-2" />
-            <button 
-               onClick={() => router.push("/")}
-               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:text-white hover:bg-white/10 transition-all font-bold text-xs"
+    <div className="space-y-7 pb-12">
+      {/* Primary Welcome & Action Hero */}
+      <div
+        className="rounded-2xl border p-7 md:p-10 space-y-5"
+        style={{
+          background: "linear-gradient(135deg, rgba(18,60,58,0.96) 0%, rgba(36,107,98,0.5) 100%)",
+          borderColor: "rgba(243,238,227,0.16)",
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4" style={{ color: "#F3EEE3" }} />
+            <p
+              className="text-[11px] font-bold uppercase tracking-[0.16em]"
+              style={{ color: "#F3EEE3" }}
             >
-               Sign Out
-            </button>
-         </div>
-      </nav>
-
-      {/* 1. HERO WELCOME SECTION */}
-      <div className="relative overflow-hidden rounded-[40px] bg-gradient-to-br from-blue-600/20 via-gray-900 to-black border border-gray-800 p-8 md:p-14">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/5 rounded-full blur-[120px] -mr-48 -mt-48" />
-        <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-teal-500/5 rounded-full blur-[100px] -ml-24 -mb-24" />
-        
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-12">
-          <div className="space-y-6 max-w-2xl">
-            <div className="flex items-center gap-3">
-               <div className="h-16 w-16 rounded-[24px] bg-blue-600 flex items-center justify-center text-white shadow-2xl shadow-blue-600/20">
-                  <UserCircle className="h-10 w-10" />
-               </div>
-               <div>
-                  <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter leading-tight">Welcome back, <br/><span className="text-blue-400">Rahul Sharma</span></h1>
-                  <div className="flex items-center gap-2 mt-2">
-                     <ShieldCheck className="h-4 w-4 text-teal-400" />
-                     <p className="text-[10px] font-black text-teal-400 uppercase tracking-[0.2em]">Verified Secure Access • OPT-DEMO-2026</p>
-                  </div>
-               </div>
-            </div>
-            
-            <p className="text-lg text-gray-400 font-medium leading-relaxed">
-               Your latest retinal screenings have been processed by <span className="text-white">OptiCare</span>. Your assigned doctor, <span className="text-blue-400">Dr. Rajesh Verma</span>, is monitoring your progress.
+              Patient Dashboard • {session.user.email}
             </p>
-
-            <div className="flex flex-wrap gap-4 pt-4">
-               <button className="px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black transition-all shadow-2xl shadow-blue-600/30 flex items-center gap-3 active:scale-95">
-                  <Download className="h-5 w-5" /> Download Latest Report
-               </button>
-               <button className="px-8 py-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-white font-black hover:bg-white/10 transition-all flex items-center gap-3">
-                  <Plus className="h-5 w-5" /> Book Consultation
-               </button>
-            </div>
           </div>
+          {counts.unreadNotifications > 0 ? (
+            <Link
+              href="/notifications"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-white"
+              style={{ backgroundColor: "#C47C55" }}
+            >
+              <Bell className="h-3.5 w-3.5" /> {counts.unreadNotifications} Unread Notification
+              {counts.unreadNotifications === 1 ? "" : "s"}
+            </Link>
+          ) : null}
+        </div>
 
-          {/* Health Pulse Card */}
-          <div className="p-8 rounded-[32px] bg-white/[0.03] border border-white/10 backdrop-blur-xl lg:w-80 space-y-6">
-             <div className="flex items-center justify-between">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Health Pulse</p>
-                <div className="h-2 w-2 rounded-full bg-teal-400 animate-pulse" />
-             </div>
-             <div className="space-y-1">
-                <p className="text-4xl font-black text-white tracking-tighter">92%</p>
-                <p className="text-xs text-teal-400 font-bold">Stability Score</p>
-             </div>
-             <div className="h-2 w-full bg-gray-800 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-blue-600 to-teal-400 w-[92%]" />
-             </div>
-             <p className="text-[10px] text-gray-500 leading-relaxed font-medium">
-                Your retinal stability has improved by <span className="text-teal-400 font-bold">4.2%</span> since your baseline scan in October.
-             </p>
-          </div>
+        <h1 className="text-3xl md:text-4xl font-black tracking-tight" style={{ color: "#F3EEE3" }}>
+          Welcome, {data?.fullName || session.user.name}
+        </h1>
+        <p className="text-sm md:text-base max-w-2xl leading-relaxed" style={{ color: "rgba(243,238,227,0.82)" }}>
+          Upload grayscale retinal OCT scans, download screening or doctor-reviewed PDF reports,
+          control sharing permissions, and manage appointments and consultations.
+        </p>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Link
+            href="/scan"
+            className="px-6 py-3 rounded-xl font-bold transition-opacity hover:opacity-95 shadow-lg flex items-center gap-2 text-sm"
+            style={{ backgroundColor: "#F3EEE3", color: "#123C3A" }}
+          >
+            <ScanLine className="h-4 w-4" /> Start New Screening
+          </Link>
+          <Link
+            href="/patient-portal/scans?view=reports"
+            className="px-5 py-3 rounded-xl border font-bold hover:bg-white/10 transition-all flex items-center gap-2 text-sm"
+            style={{
+              backgroundColor: "rgba(243,238,227,0.08)",
+              borderColor: "rgba(243,238,227,0.24)",
+              color: "#F3EEE3",
+            }}
+          >
+            <FileText className="h-4 w-4" /> Medical Reports
+          </Link>
+          <Link
+            href="/patient-portal/doctors"
+            className="px-5 py-3 rounded-xl font-bold transition-opacity hover:opacity-95 flex items-center gap-2 text-sm text-white"
+            style={{ backgroundColor: "#C47C55" }}
+          >
+            <Stethoscope className="h-4 w-4" /> Find Doctors
+          </Link>
         </div>
       </div>
 
-      {/* 2. MAIN CONTENT GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Left Column: Recent Findings & Timeline */}
-        <div className="lg:col-span-2 space-y-10">
-           
-           {/* AI HEATMAP PREVIEW (The "WOW" Factor) */}
-           <div className="group relative rounded-[40px] bg-black border border-gray-800 overflow-hidden shadow-2xl">
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent z-10" />
-              <div className="aspect-video relative overflow-hidden">
-                 {/* Mock Retinal Scan with Heatmap Overlay */}
-                 <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1576086213369-97a306d36557?q=80&w=2000')] bg-cover bg-center grayscale opacity-40 group-hover:scale-105 transition-transform duration-[2000ms]" />
-                 <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="relative w-48 h-48 rounded-full border-2 border-red-500/50 flex items-center justify-center animate-pulse">
-                       <div className="absolute inset-0 bg-red-500/10 rounded-full blur-2xl" />
-                       <div className="text-center z-20">
-                          <p className="text-[10px] font-black text-red-400 uppercase tracking-widest">Detection Zone</p>
-                          <p className="text-sm font-black text-white">CNV ACTIVITY</p>
-                       </div>
-                    </div>
-                 </div>
-                 {/* AI Scanner Line */}
-                 <div className="absolute left-0 right-0 h-0.5 bg-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.5)] z-20 animate-[scan_4s_ease-in-out_infinite]" />
-              </div>
+      {/* Real Database Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Link
+          href="/patient-portal/scans"
+          className="p-5 rounded-xl bg-gray-900/50 border border-gray-800 hover:border-teal-500/40 transition-colors space-y-1.5 block"
+        >
+          <Brain className="h-4 w-4 text-teal-400" />
+          <p className="text-3xl font-black text-gray-100">{counts.scans}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+            Screening Records
+          </p>
+        </Link>
+        <Link
+          href="/patient-portal/scans?view=reports"
+          className="p-5 rounded-xl bg-gray-900/50 border border-gray-800 hover:border-teal-500/40 transition-colors space-y-1.5 block"
+        >
+          <FileText className="h-4 w-4 text-teal-300" />
+          <p className="text-3xl font-black text-gray-100">{counts.reports}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+            Medical Reports
+          </p>
+        </Link>
+        <Link
+          href="/patient-portal/consultations?view=appointments"
+          className="p-5 rounded-xl bg-gray-900/50 border border-gray-800 hover:border-amber-500/40 transition-colors space-y-1.5 block"
+        >
+          <CalendarClock className="h-4 w-4" style={{ color: "#C47C55" }} />
+          <p className="text-3xl font-black text-gray-100">{counts.appointments}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+            Appointments
+          </p>
+        </Link>
+        <Link
+          href="/patient-portal/consultations"
+          className="p-5 rounded-xl bg-gray-900/50 border border-gray-800 hover:border-amber-500/40 transition-colors space-y-1.5 block"
+        >
+          <MessageSquare className="h-4 w-4" style={{ color: "#C47C55" }} />
+          <p className="text-3xl font-black text-gray-100">{counts.unreadMessages}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+            Unread Messages
+          </p>
+        </Link>
+      </div>
 
-              <div className="absolute bottom-0 left-0 right-0 p-8 z-20 flex items-end justify-between">
-                 <div className="space-y-1">
-                    <p className="text-[10px] font-black text-blue-400 uppercase tracking-[0.2em]">Live Analysis View</p>
-                    <h3 className="text-2xl font-black text-white tracking-tight">AI Retinal Mapping</h3>
-                    <p className="text-xs text-gray-400 font-medium max-w-xs">AI-driven pathology detection highlighted in red. Analysis verified by Dr. Rajesh Verma.</p>
-                 </div>
-                 <button className="px-5 py-2.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-black uppercase tracking-widest hover:bg-white/20 transition-all">
-                    Expand Details
-                 </button>
-              </div>
-           </div>
+      {/* Two-Column Activity: Recent Screenings + Upcoming Appointments */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="p-6 rounded-2xl bg-gray-900/50 border border-gray-800 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-gray-100 flex items-center gap-2">
+              <History className="h-4 w-4 text-teal-400" /> Recent Screenings
+            </h2>
+            <Link
+              href="/patient-portal/scans"
+              className="text-xs font-bold hover:underline"
+              style={{ color: "#F3EEE3" }}
+            >
+              View All
+            </Link>
+          </div>
 
-           {/* Recent Clinic Visits */}
-           <div className="space-y-6">
-              <div className="flex items-center justify-between px-4">
-                 <h2 className="text-2xl font-black text-white tracking-tight">Recent Clinic Visits</h2>
-                 <button className="text-[10px] font-black text-blue-400 uppercase tracking-[0.2em] hover:text-blue-300 transition-colors">View All Visits</button>
-              </div>
-
-              <div className="space-y-0 relative before:absolute before:left-[35px] before:top-10 before:bottom-10 before:w-px before:bg-gradient-to-b before:from-transparent before:via-gray-800 before:to-transparent">
-                 {[
-                   { date: "May 10, 2026", type: "Clinical Screening", result: "CNV", note: "Immediate follow-up required for injection therapy.", doctor: "Dr. Rajesh Verma", status: "Recent" },
-                   { date: "Jan 15, 2026", type: "Routine Checkup", result: "DRUSEN", note: "Retinal layers stable. Continue taking PreserVision AREDS 2.", doctor: "Dr. Rajesh Verma", status: "Baseline" }
-                 ].map((visit, idx) => (
-                   <div key={idx} className="relative pl-20 pb-12 last:pb-0 group">
-                      <div className={cn(
-                        "absolute left-[27px] top-2 h-4 w-4 rounded-full border-2 border-gray-950 z-10 transition-all duration-500",
-                        idx === 0 ? "bg-red-500 ring-8 ring-red-500/10 scale-125" : "bg-gray-800 ring-8 ring-gray-800/10"
-                      )} />
-                      <div className="p-8 rounded-[32px] bg-gray-900/30 border border-gray-800 hover:border-gray-700 hover:bg-gray-900/50 transition-all duration-500 group-hover:translate-x-1">
-                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                            <div>
-                               <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">{visit.status}</p>
-                               <h4 className="text-xl font-bold text-gray-100">{visit.date}</h4>
-                               <p className="text-xs text-gray-500 font-medium">{visit.type} • {visit.doctor}</p>
-                            </div>
-                            <div className={cn(
-                               "px-4 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-widest",
-                               visit.result === "NORMAL" ? "bg-teal-500/5 text-teal-400 border-teal-500/10" : "bg-red-500/5 text-red-400 border-red-500/10"
-                            )}>
-                               {visit.result}
-                            </div>
-                         </div>
-                         <div className="p-5 rounded-2xl bg-black/40 border border-gray-800/50 flex items-start gap-4">
-                            <Info className="h-5 w-5 text-gray-600 shrink-0 mt-0.5" />
-                            <p className="text-sm text-gray-400 leading-relaxed italic font-medium">
-                               "{visit.note}"
-                            </p>
-                         </div>
-                      </div>
-                   </div>
-                 ))}
-              </div>
-           </div>
-        </div>
-
-        {/* Right Column: Care Plan & Prescription Wallet */}
-        <div className="space-y-8">
-           
-           {/* DIGITAL PRESCRIPTION WALLET */}
-           <div className="p-8 rounded-[40px] bg-gradient-to-br from-teal-500/20 via-gray-900 to-black border border-teal-500/20 relative overflow-hidden group">
-              <div className="absolute top-0 right-0 h-32 w-32 bg-teal-500/5 rounded-full blur-[60px] -mr-16 -mt-16" />
-              <h3 className="text-xl font-bold text-white mb-8 flex items-center gap-3">
-                 <div className="h-10 w-10 rounded-2xl bg-teal-400 flex items-center justify-center text-black shadow-lg shadow-teal-400/20">
-                    <HeartPulse className="h-5 w-5" />
-                 </div>
-                 Active Prescriptions
-              </h3>
-              
-              <div className="space-y-6">
-                 {[
-                   { name: "Lucentis 0.5mg", schedule: "Next Injection: May 24", type: "Intravitreal" },
-                   { name: "PreserVision AREDS 2", schedule: "Twice daily with food", type: "Vitamins" }
-                 ].map((med, i) => (
-                   <div key={i} className="p-5 rounded-3xl bg-white/[0.03] border border-white/10 group-hover:border-teal-500/40 transition-all">
-                      <p className="text-[10px] font-black text-teal-400 uppercase tracking-widest mb-1">{med.type}</p>
-                      <p className="text-lg font-bold text-white mb-2">{med.name}</p>
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
-                         <Clock className="h-3 w-3" />
-                         {med.schedule}
-                      </div>
-                   </div>
-                 ))}
-                 <button className="w-full py-4 rounded-xl border border-teal-500/20 text-[10px] font-black text-teal-400 hover:bg-teal-500/10 transition-all uppercase tracking-[0.2em]">
-                    View History
-                 </button>
-              </div>
-           </div>
-
-           {/* Knowledge Hub */}
-           <div className="p-8 rounded-[40px] bg-gray-900/40 border border-gray-800 space-y-6">
-              <h3 className="text-xl font-bold text-white flex items-center gap-3">
-                 <div className="h-10 w-10 rounded-2xl bg-teal-400/10 border border-teal-400/20 flex items-center justify-center text-teal-400">
-                    <FileText className="h-5 w-5" />
-                 </div>
-                 Knowledge Hub
-              </h3>
-              <p className="text-xs text-gray-500 leading-relaxed font-medium">
-                 Learn more about your condition and how to maintain optimal retinal health.
-              </p>
-              <div className="space-y-3">
-                 {[
-                   "Understanding CNV Progression",
-                   "Lifestyle Tips for Eye Health",
-                   "Nutrition & Macular Support"
-                 ].map((resource, i) => (
-                   <button key={i} className="w-full p-4 rounded-2xl bg-black/40 border border-gray-800 flex items-center justify-between group hover:border-teal-400/30 transition-all">
-                      <span className="text-xs text-gray-400 font-bold group-hover:text-gray-200 transition-colors">{resource}</span>
-                      <ArrowUpRight className="h-4 w-4 text-gray-700 group-hover:text-teal-400 transition-all" />
-                   </button>
-                 ))}
-              </div>
-           </div>
-
-           {/* Medical Alert */}
-           <div className="p-6 rounded-[32px] bg-red-500/5 border border-red-500/10">
-              <div className="flex items-start gap-4">
-                 <Bell className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
-                 <div className="space-y-1">
-                    <h4 className="text-xs font-black text-red-400 uppercase tracking-widest">Medical Alert</h4>
-                    <p className="text-[11px] text-gray-500 leading-relaxed font-medium">
-                       If you notice sudden blurry vision or distortion in your straight-line vision, contact the clinic immediately.
+          {!data || data.recentScans.length === 0 ? (
+            <div className="py-6 text-center space-y-2">
+              <p className="text-sm text-gray-400">No saved OCT screenings yet.</p>
+              <Link
+                href="/scan"
+                className="inline-flex items-center gap-1 text-xs font-bold underline"
+                style={{ color: "#C47C55" }}
+              >
+                Start your first screening <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-800/60">
+              {data.recentScans.map((s) => (
+                <div
+                  key={s.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-gray-100">
+                      {s.predictedClass}{" "}
+                      <span className="text-xs font-normal text-gray-400">
+                        ({(s.confidence * 100).toFixed(1)}%)
+                      </span>
                     </p>
-                 </div>
-              </div>
-           </div>
-
+                    <p className="text-[11px] text-gray-500 truncate">
+                      {s.fileName} • {new Date(s.createdAt).toLocaleDateString()} •{" "}
+                      {s.reviewStatus === "reviewed" ? "Doctor-Reviewed" : "AI-Only"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Link
+                      href={`/result/${encodeURIComponent(s.id)}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold"
+                      style={{
+                        backgroundColor: "rgba(36,107,98,0.2)",
+                        borderColor: "rgba(36,107,98,0.5)",
+                        color: "#F3EEE3",
+                      }}
+                    >
+                      Result <ArrowUpRight className="h-3 w-3" />
+                    </Link>
+                    <a
+                      href={`/api/reports/${encodeURIComponent(s.id)}/pdf`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-200 text-xs font-bold"
+                    >
+                      <Download className="h-3 w-3" /> PDF
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+
+        <div className="p-6 rounded-2xl bg-gray-900/50 border border-gray-800 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-gray-100 flex items-center gap-2">
+              <CalendarClock className="h-4 w-4" style={{ color: "#C47C55" }} /> Upcoming Appointments
+            </h2>
+            <Link
+              href="/patient-portal/consultations"
+              className="text-xs font-bold hover:underline"
+              style={{ color: "#F3EEE3" }}
+            >
+              Manage
+            </Link>
+          </div>
+
+          {!data || data.upcomingAppointments.length === 0 ? (
+            <div className="py-6 text-center space-y-2">
+              <p className="text-sm text-gray-400">No upcoming appointments scheduled.</p>
+              <Link
+                href="/patient-portal/doctors"
+                className="inline-flex items-center gap-1 text-xs font-bold underline"
+                style={{ color: "#C47C55" }}
+              >
+                Find a doctor to book <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-800/60">
+              {data.upcomingAppointments.map((a) => (
+                <Link
+                  key={a.id}
+                  href={`/consultations/${encodeURIComponent(a.id)}`}
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-white/[0.02] px-2 -mx-2 rounded-xl"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-gray-100 truncate">{a.doctorName}</p>
+                    <p className="text-[11px] text-gray-500">
+                      {new Date(a.scheduledAt).toLocaleString()} •{" "}
+                      <span className="uppercase font-semibold">{a.status}</span>
+                    </p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 text-gray-500 shrink-0" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="p-4 rounded-xl bg-yellow-400/5 border border-yellow-400/20 text-xs text-yellow-200/80 leading-relaxed">
+        <strong>Clinical Screening Disclaimer:</strong> EyeDoc provides AI-assisted retinal OCT
+        screening support for academic and informational purposes only. It is not a clinically
+        confirmed diagnosis or prescription. Always consult a qualified ophthalmologist.
       </div>
     </div>
   );

@@ -1,103 +1,169 @@
 "use client";
 
-import React from "react";
-import { SubmitHandler, useForm } from "react-hook-form";
-import { PatientSignInSchema, PatientSignInFormData } from "@/lib/validations/auth.validation";
-import { Button } from "@/components/ui/button";
-import InputField from "@/components/form/InputField";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { signInAsPatient } from "@/lib/actions/auth.actions";
-import { toast } from "sonner";
+import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Info } from "lucide-react";
+import { SubmitHandler, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { HeartPulse, ShieldAlert, ArrowRight, ShieldCheck } from "lucide-react";
+import { SignInSchema, type SignInFormData } from "@/lib/validations/auth.validation";
+import { signInPatient } from "@/lib/actions/auth.actions";
+import InputField from "@/components/form/InputField";
+import { Button } from "@/components/ui/button";
 
 export default function PatientLoginPage() {
   const router = useRouter();
+  const [roleMismatchMsg, setRoleMismatchMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<PatientSignInFormData>({
-    defaultValues: {
-      patientId: "",
-      password: "",
-    },
-    resolver: zodResolver(PatientSignInSchema),
+  } = useForm<SignInFormData>({
+    defaultValues: { email: "", password: "" },
+    resolver: zodResolver(SignInSchema),
     mode: "onBlur",
   });
 
-  const onSubmit: SubmitHandler<PatientSignInFormData> = async (data) => {
+  const onSubmit: SubmitHandler<SignInFormData> = async (data) => {
+    setRoleMismatchMsg(null);
+    setErrorMsg(null);
     try {
-      // FRONTEND ONLY REDIRECT FOR DEMO
-      toast.success("Login successful! Welcome to the portal.");
+      const result = await signInPatient(data);
+      if (!result.success) {
+        if ("code" in result && result.code === "ROLE_MISMATCH") {
+          setRoleMismatchMsg(result.message);
+        } else {
+          setErrorMsg(result.message || "Invalid email or password.");
+        }
+        toast.error(result.message || "Patient sign in failed.");
+        return;
+      }
+      toast.success("Signed in as Patient.");
       router.push("/patient-portal");
-    } catch (error) {
-      console.error(error);
-      toast.error("An unexpected error occurred.");
+      router.refresh();
+    } catch {
+      const fallback = "An unexpected error occurred during sign in.";
+      setErrorMsg(fallback);
+      toast.error(fallback);
     }
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-black text-gray-100 tracking-tight">Patient Portal Access</h1>
-        <p className="text-gray-500 font-medium">Enter your clinic-provided credentials to securely access your reports.</p>
+    <div
+      data-role="patient"
+      className="eyedoc-auth-shell rounded-3xl p-7 sm:p-9 shadow-xl"
+      style={{
+        backgroundColor: "#FFFFFF",
+        border: "1px solid rgba(36,107,98,0.28)",
+        borderTop: "5px solid #246B62",
+      }}
+    >
+      <div className="mb-7 space-y-3">
+        <span
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+          style={{ backgroundColor: "rgba(36,107,98,0.12)", color: "#123C3A" }}
+        >
+          <HeartPulse className="h-3.5 w-3.5" style={{ color: "#246B62" }} />
+          Patient Access
+        </span>
+        <h1 className="text-3xl font-black tracking-tight" style={{ color: "#123C3A" }}>
+          Patient Login
+        </h1>
+        <p className="text-sm leading-relaxed" style={{ color: "rgba(18,60,58,0.75)" }}>
+          Sign in with your registered EyeDoc patient account to upload retinal OCT scans, view
+          history, and book doctor consultations.
+        </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <div className="space-y-4">
-          <InputField
-            name="patientId"
-            label="Patient / User ID"
-            placeholder="e.g. OPT-2026-XXXX"
-            type="text"
-            register={register}
-            error={errors.patientId}
-          />
-
-          <InputField
-            name="password"
-            label="Access Password"
-            placeholder="Enter your security password"
-            type="password"
-            register={register}
-            error={errors.password}
-          />
+      {roleMismatchMsg ? (
+        <div
+          role="alert"
+          className="mb-5 rounded-2xl p-4 space-y-2.5 text-sm"
+          style={{
+            backgroundColor: "rgba(36,107,98,0.08)",
+            border: "1px solid rgba(36,107,98,0.35)",
+            color: "#123C3A",
+          }}
+        >
+          <div className="flex items-start gap-2.5 font-semibold" style={{ color: "#123C3A" }}>
+            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "#246B62" }} />
+            <span>Doctor Account Detected</span>
+          </div>
+          <p className="text-xs leading-relaxed">{roleMismatchMsg}</p>
+          <Link
+            href="/doctor-login"
+            className="inline-flex items-center gap-1.5 text-xs font-bold underline"
+            style={{ color: "#C47C55" }}
+          >
+            Go to Doctor Login <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
+      ) : null}
+
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="mb-5 rounded-xl p-3 text-xs font-medium text-red-800 bg-red-50 border border-red-200"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <InputField
+          name="email"
+          label="Email Address"
+          placeholder="patient@example.com"
+          type="email"
+          register={register}
+          error={errors.email}
+        />
+
+        <InputField
+          name="password"
+          label="Password"
+          placeholder="Enter your password"
+          type="password"
+          register={register}
+          error={errors.password}
+        />
 
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-6 rounded-2xl bg-gradient-to-r from-blue-600 to-teal-500 hover:from-blue-500 hover:to-teal-400 text-white font-black text-lg transition-all shadow-xl shadow-blue-600/20 disabled:opacity-50"
+          className="w-full h-12 rounded-xl text-sm font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+          style={{ backgroundColor: "#246B62" }}
         >
-          {isSubmitting ? (
-            <div className="flex items-center gap-2">
-              <div className="h-4 w-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-              Verifying...
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5" /> Secure Portal Login
-            </div>
-          )}
+          {isSubmitting ? "Verifying Patient Role..." : "Sign In to Patient Portal"}
         </Button>
       </form>
 
-      {/* Security Note */}
-      <div className="p-6 rounded-3xl bg-gray-900/50 border border-gray-800 space-y-4">
-        <div className="flex items-center gap-3 text-blue-400">
-          <Info className="h-5 w-5" />
-          <h4 className="text-sm font-bold uppercase tracking-widest">Clinic Managed Access</h4>
-        </div>
-        <p className="text-xs text-gray-500 leading-relaxed italic">
-          If you do not have your credentials or have lost them, please contact your healthcare provider directly. Patient accounts are created and managed by the clinic to ensure maximum data privacy and security.
+      <div
+        className="mt-7 pt-5 border-t space-y-2.5 text-center text-xs"
+        style={{ borderColor: "#e6e0d4", color: "rgba(18,60,58,0.75)" }}
+      >
+        <p>
+          New patient?{" "}
+          <Link href="/sign-up" className="font-bold underline" style={{ color: "#246B62" }}>
+            Create a Patient Account
+          </Link>
         </p>
-      </div>
-
-      {/* Footer Branding */}
-      <div className="flex items-center justify-center gap-2 py-4 border-t border-gray-800/50">
-        <ShieldCheck className="h-4 w-4 text-gray-700" />
-        <span className="text-[10px] font-black text-gray-700 uppercase tracking-widest">HIPAA Compliant Secure Access</span>
+        <p>
+          Are you a doctor?{" "}
+          <Link href="/doctor-login" className="font-bold underline" style={{ color: "#C47C55" }}>
+            Switch to Doctor Login
+          </Link>
+        </p>
+        <div
+          className="flex items-center justify-center gap-1.5 pt-2 text-[11px]"
+          style={{ color: "rgba(18,60,58,0.58)" }}
+        >
+          <ShieldCheck className="h-3.5 w-3.5" style={{ color: "#246B62" }} />
+          <span>Server-verified Better Auth session &amp; role check</span>
+        </div>
       </div>
     </div>
   );

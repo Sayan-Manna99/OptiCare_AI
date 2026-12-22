@@ -1,5 +1,5 @@
 import { inngest } from "@/lib/inngest/client";
-import { sendWelcomeEmail } from '@/lib/resend/send.wellcome.email';
+import { sendWelcomeEmail } from "@/lib/resend/send.wellcome.email";
 
 export const signUpEmail = inngest.createFunction(
   { id: "sign-up-email" },
@@ -7,30 +7,47 @@ export const signUpEmail = inngest.createFunction(
 
   async ({ event, step }) => {
     return await step.run("send-welcome-email", async () => {
-      const introText =
-        "OptiCare leverages advanced deep learning models to analyze retinal images and detect potential eye diseases in real time. Upload your scan, receive AI-powered predictions, and get a comprehensive report instantly.";
+      if (!process.env.RESEND_API_KEY) {
+        return {
+          success: false,
+          skipped: true,
+          message: "RESEND_API_KEY is not configured; welcome email skipped.",
+        };
+      }
+
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+      if (!appUrl) {
+        return {
+          success: false,
+          skipped: true,
+          message: "NEXT_PUBLIC_APP_URL is not configured; welcome email skipped.",
+        };
+      }
+
       const {
         data: { email, name },
       } = event;
 
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+      const introText =
+        "EyeDoc provides AI-assisted retinal OCT screening support and consultation workflows. Upload a grayscale OCT scan to receive a screening prediction and consult a qualified ophthalmologist for clinical evaluation.";
 
-      if (!appUrl) {
-        throw new Error("NEXT_PUBLIC_APP_URL is not defined");
-      }
-
-      
-
-      await sendWelcomeEmail({
+      const result = await sendWelcomeEmail({
         email,
         name,
         intro: introText,
-        
       });
+
+      if (result.skipped) {
+        return {
+          success: false,
+          skipped: true,
+          message: "Email service unavailable; skipped gracefully.",
+        };
+      }
 
       return {
         success: true,
-        message: "email sent successfully",
+        message: "Welcome email sent successfully.",
       };
     });
   },

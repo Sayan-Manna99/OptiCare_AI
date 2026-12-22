@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OptiCare – Eye Disease Detection",
+  title: "EyeDoc – AI-Based Retinal Disease Detection and Online Doctor Consultation Platform",
   description:
-    "OptiCare leverages advanced deep learning models to analyze retinal images and detect potential eye diseases in real time. Upload your scan, receive AI-powered predictions instantly.",
+    "EyeDoc provides AI-assisted retinal OCT screening across CNV, DME, DRUSEN, and NORMAL categories alongside doctor consultation workflows.",
 };
 
 export default function RootLayout({
@@ -26,9 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         {children}
         <Toaster />
       </body>

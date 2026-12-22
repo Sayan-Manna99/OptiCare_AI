@@ -1,103 +1,111 @@
-import { 
-  Users, Activity, ClipboardCheck, AlertTriangle, 
-  Clock, Brain, Stethoscope, FileText 
-} from "lucide-react";
+import { Users, AlertTriangle, Brain, FileText } from "lucide-react";
+
+export const DEMO_DATA_NOTICE =
+  "Demonstration data only — persistent MongoDB records and online consultation workflows are scheduled for Phase 2.";
+
+export interface DemoPatientRecord {
+  id: string;
+  name: string;
+  age: number;
+  gender: "Male" | "Female" | "Other";
+  lastScan: string;
+  aiResult: "CNV" | "DME" | "DRUSEN" | "NORMAL";
+  confidence: string;
+  status: "Pending Review" | "Reviewed" | "Follow-up Required";
+  reviewPriority: "Needs Review" | "Routine" | "Follow-up";
+}
 
 export const dashboardStats = [
   {
-    label: "Total Patients",
-    value: "1,284",
+    label: "Demo Patients",
+    value: "5",
     icon: Users,
-    trend: "+12%",
+    trend: "Sample",
     color: "text-blue-400",
     bg: "bg-blue-600/10 border-blue-600/20",
   },
   {
-    label: "Pending Reviews",
-    value: "24",
+    label: "Pending Review (Demo)",
+    value: "2",
     icon: AlertTriangle,
-    trend: "Critical",
-    color: "text-red-400",
-    bg: "bg-red-500/10 border-red-500/20",
+    trend: "Sample",
+    color: "text-yellow-400",
+    bg: "bg-yellow-500/10 border-yellow-500/20",
   },
   {
-    label: "AI Screenings Today",
-    value: "86",
+    label: "OCT Classes Supported",
+    value: "4",
     icon: Brain,
-    trend: "+24%",
+    trend: "Model",
     color: "text-purple-400",
     bg: "bg-purple-600/10 border-purple-600/20",
   },
   {
-    label: "Reports Generated",
-    value: "412",
+    label: "Saved DB Reports",
+    value: "—",
     icon: FileText,
-    trend: "Total",
+    trend: "Phase 2",
     color: "text-teal-400",
     bg: "bg-teal-400/10 border-teal-400/20",
   },
 ];
 
-export const recentPatients = [
+// No passwords or real patient PII are stored in mock data.
+export const recentPatients: DemoPatientRecord[] = [
   {
-    id: "OPT-2026-0012",
-    name: "Rahul Sharma",
+    id: "DEMO-001",
+    name: "Sample Patient A",
     age: 52,
     gender: "Male",
-    lastScan: "2 hours ago",
+    lastScan: "Sample entry",
     aiResult: "CNV",
-    confidence: "94%",
+    confidence: "Sample",
     status: "Pending Review",
-    severity: "High",
-    password: "X6N20MRK",
+    reviewPriority: "Needs Review",
   },
   {
-    id: "OPT-2026-0015",
-    name: "Priya Das",
+    id: "DEMO-002",
+    name: "Sample Patient B",
     age: 45,
     gender: "Female",
-    lastScan: "5 hours ago",
+    lastScan: "Sample entry",
     aiResult: "NORMAL",
-    confidence: "98%",
-    status: "Approved",
-    severity: "Low",
-    password: "TR92MQL1",
+    confidence: "Sample",
+    status: "Reviewed",
+    reviewPriority: "Routine",
   },
   {
-    id: "OPT-2026-0019",
-    name: "Vikram Malhotra",
+    id: "DEMO-003",
+    name: "Sample Patient C",
     age: 63,
     gender: "Male",
-    lastScan: "Yesterday",
+    lastScan: "Sample entry",
     aiResult: "DME",
-    confidence: "89%",
+    confidence: "Sample",
     status: "Pending Review",
-    severity: "Medium",
-    password: "BK08WXN2",
+    reviewPriority: "Needs Review",
   },
   {
-    id: "OPT-2026-0022",
-    name: "Sneha Kapur",
+    id: "DEMO-004",
+    name: "Sample Patient D",
     age: 38,
     gender: "Female",
-    lastScan: "Yesterday",
+    lastScan: "Sample entry",
     aiResult: "DRUSEN",
-    confidence: "91%",
-    status: "Approved",
-    severity: "Medium",
-    password: "LP12SJK4",
+    confidence: "Sample",
+    status: "Reviewed",
+    reviewPriority: "Routine",
   },
   {
-    id: "OPT-2026-0025",
-    name: "Amit Patel",
+    id: "DEMO-005",
+    name: "Sample Patient E",
     age: 71,
     gender: "Male",
-    lastScan: "2 days ago",
+    lastScan: "Sample entry",
     aiResult: "CNV",
-    confidence: "87%",
+    confidence: "Sample",
     status: "Follow-up Required",
-    severity: "High",
-    password: "ZY99BVC0",
+    reviewPriority: "Follow-up",
   },
 ];
 
@@ -105,46 +113,39 @@ export const clinicActivities = [
   {
     id: 1,
     type: "screening",
-    message: "New AI Screening completed for Rahul Sharma",
-    time: "2 hours ago",
-    status: "urgent",
+    message: "Demonstration entry: OCT screening queue preview",
+    time: "Demo data",
+    status: "normal",
   },
   {
     id: 2,
     type: "report",
-    message: "Dr. Verma approved report for Priya Das",
-    time: "4 hours ago",
+    message: "Demonstration entry: report approval workflow planned for Phase 2",
+    time: "Demo data",
     status: "normal",
   },
   {
     id: 3,
     type: "consultation",
-    message: "Upcoming consultation with Vikram Malhotra",
-    time: "Tomorrow, 10:00 AM",
+    message: "Demonstration entry: online doctor booking planned for Phase 2",
+    time: "Demo data",
     status: "scheduled",
   },
 ];
 
 export const patientTimeline = [
   {
-    date: "Oct 12, 2025",
-    event: "Initial Screening",
+    date: "Sample Entry 1",
+    event: "Baseline Screening (Demo)",
     result: "NORMAL",
-    doctor: "Dr. Ananya",
-    notes: "Baseline established. No signs of retinopathy.",
+    doctor: "Assigned Clinician",
+    notes: "Demonstration placeholder. Real longitudinal history will be stored in Phase 2.",
   },
   {
-    date: "Jan 15, 2026",
-    event: "Follow-up Scan",
+    date: "Sample Entry 2",
+    event: "Follow-up Screening (Demo)",
     result: "DRUSEN",
-    doctor: "Dr. Ananya",
-    notes: "Early onset detected. Recommended lifestyle adjustments.",
-  },
-  {
-    date: "May 10, 2026",
-    event: "Critical Analysis",
-    result: "DME",
-    doctor: "Dr. Ananya",
-    notes: "Fluid detected. Starting medication workflow.",
+    doctor: "Assigned Clinician",
+    notes: "Demonstration placeholder. Always consult a qualified ophthalmologist.",
   },
 ];

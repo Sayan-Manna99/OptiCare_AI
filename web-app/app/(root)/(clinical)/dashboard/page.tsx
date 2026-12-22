@@ -1,160 +1,226 @@
 import Link from "next/link";
-import { 
-  Plus, Search, Filter, ArrowUpRight, 
-  ChevronRight, Brain, Clock, Activity, Users,
-  ScanLine, AlertCircle, CheckCircle2, FileText
+import {
+  Plus,
+  Brain,
+  Users,
+  FileText,
+  Clock,
+  CheckCircle2,
+  Settings,
+  ShieldAlert,
+  ArrowUpRight,
 } from "lucide-react";
-import StatsCard from "@/components/dashboard/StatsCard";
-import { dashboardStats, recentPatients, clinicActivities } from "@/lib/mock-data";
-import { cn } from "@/lib/utils";
+import { requireRole } from "@/lib/auth/session";
+import { getDoctorDashboardData } from "@/lib/actions/dashboard.actions";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  const session = await requireRole(["doctor"]);
+  const result = await getDoctorDashboardData();
+  const data = result.success ? result.data : null;
+
+  const verificationLabel =
+    data?.verificationStatus === "verified"
+      ? "Verified"
+      : data?.verificationStatus === "pending"
+        ? "Pending Review"
+        : "Unverified (Self-Entered)";
+
+  const counts = data?.counts || {
+    authorizedPatients: 0,
+    scans: 0,
+    pendingReviews: 0,
+    completedReviews: 0,
+    reports: 0,
+    appointments: 0,
+    unreadMessages: 0,
+    unreadNotifications: 0,
+  };
+
   return (
-    <div className="space-y-10 animate-in fade-in duration-700">
-      {/* Header & Quick Actions */}
+    <div className="space-y-8 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-black text-gray-100 tracking-tight">Clinical Overview</h1>
-          <p className="text-gray-500 font-medium mt-1">Welcome back, Dr. Verma. Here is what is happening today.</p>
+          <p
+            className="text-[11px] font-bold uppercase tracking-widest"
+            style={{ color: "#C47C55" }}
+          >
+            Doctor Dashboard
+          </p>
+          <h1 className="text-3xl font-black tracking-tight mt-1" style={{ color: "#F3EEE3" }}>
+            Welcome, {data?.doctorName || session.user.name}
+          </h1>
+          <p className="text-sm mt-1" style={{ color: "rgba(243,238,227,0.7)" }}>
+            {data?.specialization
+              ? `${data.specialization}${data.hospitalOrClinic ? ` • ${data.hospitalOrClinic}` : ""}`
+              : session.user.email}
+          </p>
         </div>
         <div className="flex items-center gap-3">
           <Link
-            href="/scan"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-lg shadow-blue-600/20"
+            href="/dashboard/settings"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold transition-all hover:bg-white/10"
+            style={{
+              backgroundColor: "rgba(18,60,58,0.7)",
+              borderColor: "rgba(243,238,227,0.2)",
+              color: "#F3EEE3",
+            }}
           >
-            <Plus className="h-4 w-4" /> New Screening
+            <Settings className="h-4 w-4" /> Edit Profile
           </Link>
-          <button className="p-2.5 rounded-xl bg-gray-800 border border-gray-700 text-gray-400 hover:text-gray-200 transition-colors">
-            <Filter className="h-5 w-5" />
-          </button>
+          <Link
+            href="/scan"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold transition-opacity hover:opacity-95 shadow-lg"
+            style={{ backgroundColor: "#C47C55" }}
+          >
+            <Plus className="h-4 w-4" /> New OCT Scan
+          </Link>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {dashboardStats.map((stat) => (
-          <StatsCard key={stat.label} {...stat} />
+      <div className="flex items-start gap-3 rounded-xl bg-yellow-500/10 border border-yellow-500/25 px-4 py-3 text-xs text-yellow-200/90">
+        <ShieldAlert className="h-4 w-4 text-yellow-400 shrink-0 mt-0.5" />
+        <p>
+          Account Status: <strong>{verificationLabel}</strong>. Self-entered qualifications are not
+          independently verified credentials.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+        {[
+          { label: "Authorized Patients", value: counts.authorizedPatients, icon: Users, color: "text-teal-300", href: "/dashboard/patients" },
+          { label: "Pending Reviews", value: counts.pendingReviews, icon: Clock, color: "text-amber-300", href: "/dashboard/screenings?filter=pending" },
+          { label: "Reviewed Scans", value: counts.completedReviews, icon: CheckCircle2, color: "text-teal-400", href: "/dashboard/screenings?filter=reviewed" },
+          { label: "Medical Reports", value: counts.reports, icon: FileText, color: "text-cyan-300", href: "/dashboard/reports" },
+          { label: "Active Appointments", value: counts.appointments, icon: Brain, color: "text-amber-200", href: "/dashboard/consultations" },
+          { label: "Unread Messages", value: counts.unreadMessages, icon: ShieldAlert, color: "text-orange-300", href: "/dashboard/consultations" },
+        ].map((card) => (
+          <Link
+            key={card.label}
+            href={card.href}
+            className="p-4 rounded-xl bg-gray-900/50 border border-gray-800 hover:border-amber-500/35 transition-colors space-y-1.5 block"
+          >
+            <div className={`p-2 rounded-lg bg-white/5 border border-white/10 w-fit ${card.color}`}>
+              <card.icon className="h-4 w-4" />
+            </div>
+            <p className="text-2xl font-black text-gray-100">{card.value}</p>
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider leading-tight">
+              {card.label}
+            </p>
+          </Link>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Patient Queue */}
-        <div className="lg:col-span-2 space-y-4">
+      {/* Upcoming Appointments Row */}
+      <div className="p-6 rounded-2xl bg-gray-900/50 border border-gray-800 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-gray-100">Upcoming Appointments</h2>
+          <Link
+            href="/dashboard/consultations"
+            className="text-xs font-bold hover:underline"
+            style={{ color: "#C47C55" }}
+          >
+            Manage Appointments
+          </Link>
+        </div>
+        {!data || data.upcomingAppointments.length === 0 ? (
+          <p className="text-sm text-gray-500">No pending or confirmed appointments yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {data.upcomingAppointments.map((a) => (
+              <Link
+                key={a.id}
+                href={`/consultations/${encodeURIComponent(a.id)}`}
+                className="p-3.5 rounded-xl bg-white/[0.02] border border-gray-800 hover:border-amber-500/35 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-gray-100 truncate">{a.patientName}</p>
+                  <p className="text-[11px] text-gray-400">
+                    {new Date(a.scheduledAt).toLocaleString()} •{" "}
+                    <span className="uppercase font-semibold">{a.status}</span>
+                  </p>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-gray-500 shrink-0" />
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="p-6 rounded-2xl bg-gray-900/40 border border-gray-800 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-200">Recent Patient Queue</h2>
-            <Link href="/dashboard/patients" className="text-xs font-bold text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1 uppercase tracking-wider">
-              View All <ChevronRight className="h-3 w-3" />
+            <h2 className="text-lg font-bold text-gray-100">Recent Shared Screenings</h2>
+            <Link
+              href="/dashboard/screenings"
+              className="text-xs font-bold text-blue-400 hover:text-blue-300"
+            >
+              Open Queue
             </Link>
           </div>
 
-          <div className="rounded-2xl bg-gray-900/40 border border-gray-800 overflow-hidden backdrop-blur-sm">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-gray-800 bg-gray-800/20">
-                  <th className="px-6 py-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Patient</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">AI Result</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Confidence</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Status</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-800/50">
-                {recentPatients.map((patient) => (
-                  <tr key={patient.id} className="group hover:bg-white/[0.02] transition-colors">
-                    <td className="px-6 py-4">
-                      <div>
-                        <p className="text-sm font-bold text-gray-200">{patient.name}</p>
-                        <p className="text-[10px] text-gray-500">{patient.age}y • {patient.gender}</p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={cn(
-                        "text-xs font-black px-2.5 py-1 rounded-lg border",
-                        patient.aiResult === "NORMAL"
-                          ? "bg-teal-500/10 text-teal-400 border-teal-500/20"
-                          : "bg-red-500/10 text-red-400 border-red-500/20"
-                      )}>
-                        {patient.aiResult}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-12 h-1.5 rounded-full bg-gray-800 overflow-hidden">
-                          <div
-                            className="h-full bg-blue-500"
-                            style={{ width: patient.confidence }}
-                          />
-                        </div>
-                        <span className="text-xs font-bold text-gray-400">{patient.confidence}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-1.5">
-                        <div className={cn(
-                          "h-1.5 w-1.5 rounded-full",
-                          patient.status === "Approved" ? "bg-teal-400" : "bg-yellow-400 animate-pulse"
-                        )} />
-                        <span className="text-xs font-medium text-gray-400">{patient.status}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button className="p-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-400 hover:text-blue-400 hover:border-blue-500/50 transition-all">
-                        <ArrowUpRight className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {!data || data.recentScans.length === 0 ? (
+            <p className="text-sm text-gray-500 py-4">
+              No screenings have been shared with you yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-gray-800/60">
+              {data.recentScans.map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/dashboard/screenings/${encodeURIComponent(s.id)}`}
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-white/[0.02] px-2 -mx-2 rounded-xl"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-gray-200">{s.predictedClass}</p>
+                    <p className="text-[11px] text-gray-500">
+                      {s.fileName} • {(s.confidence * 100).toFixed(1)}% •{" "}
+                      {s.reviewStatus === "reviewed" ? "Reviewed" : "Pending Review"}
+                    </p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 text-gray-500" />
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Clinical Activity & Alerts */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-bold text-gray-200">Clinical Activity</h2>
-          <div className="rounded-2xl bg-gray-900/40 border border-gray-800 p-6 backdrop-blur-sm space-y-6">
-            {clinicActivities.map((activity) => (
-              <div key={activity.id} className="flex gap-4 relative">
-                {/* Connector line */}
-                <div className="absolute left-[15px] top-8 bottom-[-24px] w-0.5 bg-gray-800 last:hidden" />
-
-                <div className={cn(
-                  "h-8 w-8 rounded-full flex items-center justify-center shrink-0 z-10",
-                  activity.status === "urgent" ? "bg-red-500/20 text-red-400 border border-red-500/30" : "bg-blue-600/20 text-blue-400 border border-blue-600/30"
-                )}>
-                  {activity.type === "screening" ? <Brain className="h-4 w-4" /> : activity.type === "report" ? <CheckCircle2 className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
-                </div>
-
-                <div>
-                  <p className="text-sm font-bold text-gray-200 leading-tight">{activity.message}</p>
-                  <p className="text-[11px] text-gray-500 mt-1">{activity.time}</p>
-                </div>
-              </div>
-            ))}
-
-            <button className="w-full py-3 mt-4 rounded-xl border border-gray-800 text-xs font-bold text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 transition-all uppercase tracking-widest">
-              View All History
-            </button>
+        <div className="p-6 rounded-2xl bg-gray-900/40 border border-gray-800 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-gray-100">Recently Authorized Patients</h2>
+            <Link
+              href="/dashboard/patients"
+              className="text-xs font-bold text-blue-400 hover:text-blue-300"
+            >
+              View Directory
+            </Link>
           </div>
 
-          {/* AI Status Card */}
-          <div className="rounded-2xl bg-gradient-to-br from-blue-600/20 to-purple-600/10 border border-blue-600/20 p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20">
-                <Brain className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-gray-100 uppercase tracking-wide">AI Model Status</p>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <div className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse" />
-                  <p className="text-[10px] text-teal-400 font-bold">Operational • v3.2.1</p>
-                </div>
-              </div>
-            </div>
-            <p className="text-xs text-gray-400 leading-relaxed">
-              Inference engine is running at peak performance. Avg response time: <span className="text-blue-400 font-bold">1.2s</span>.
+          {!data || data.recentAuthorizedPatients.length === 0 ? (
+            <p className="text-sm text-gray-500 py-4">
+              No patients have authorized profile sharing yet.
             </p>
-          </div>
+          ) : (
+            <div className="divide-y divide-gray-800/60">
+              {data.recentAuthorizedPatients.map((p) => (
+                <Link
+                  key={p.userId}
+                  href={`/dashboard/patients/${encodeURIComponent(p.userId)}`}
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-white/[0.02] px-2 -mx-2 rounded-xl"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-gray-200">{p.fullName}</p>
+                    <p className="text-[11px] text-gray-500">
+                      {p.age !== null ? `${p.age}y` : "Age unset"} • Authorized{" "}
+                      {new Date(p.authorizedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 text-gray-500" />
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
