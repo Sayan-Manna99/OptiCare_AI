@@ -1,36 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { getAuth } from "@/lib/better-auth/auth";
 
+// Fast first-pass cookie check; cryptographic + DB session & RBAC enforcement
+// happens server-side in layouts, server actions, and API routes.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-invoke-path", pathname);
 
-  const isAuthenticated = !!session?.user;
+  const protectedRoutes = [
+    "/dashboard",
+    "/scan",
+    "/result",
+    "/patient-portal",
+    "/consultations",
+    "/notifications",
+  ];
+  const isProtectedRoute = protectedRoutes.some((r) => pathname.startsWith(r));
 
-  const protectedRoutes = ["/dashboard", "/profile"];
-  const isProtectedRoute = protectedRoutes.some((route) =>
-    pathname.startsWith(route),
-  );
+  const sessionCookie =
+    request.cookies.get("better-auth.session_token") ??
+    request.cookies.get("__Secure-better-auth.session_token");
+  const hasSessionCookie = !!sessionCookie;
 
-  const authRoutes = ["/sign-in", "/sign-up"];
-  const isAuthRoute = authRoutes.includes(pathname);
-
-  if (!isAuthenticated && isProtectedRoute) {
+  if (!hasSessionCookie && isProtectedRoute) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   }
 
-  if (isAuthenticated && isAuthRoute) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/profile/:path*", "/sign-in", "/sign-up"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
