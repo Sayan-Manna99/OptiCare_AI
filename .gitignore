@@ -18,3 +18,5 @@ ml-service/temp/
 # OS
 .DS_Store
 Thumbs.db
+
+.vscode
